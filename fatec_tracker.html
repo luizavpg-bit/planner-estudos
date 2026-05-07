@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FATEC ADS — Tracker de Estudos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0D0D12;
+  --surface: #15151D;
+  --surface2: #1D1D28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #F0EFF8;
+  --muted: #7B7A90;
+  --accent: #7C6AF7;
+  --accent2: #A599FF;
+  --accent-glow: rgba(124,106,247,0.18);
+  --mat: #7C6AF7;
+  --rl: #A599FF;
+  --port: #3ECFA0;
+  --fis: #4AADEE;
+  --qui: #F06DAB;
+  --bio: #F56C6C;
+  --hist: #F0A830;
+  --geo: #7BC950;
+  --ing: #9BA8B5;
+  --red: #F07B54;
+  --sim: #C4C2D8;
+  --rev: #4AADEE;
+  --green: #3ECFA0;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Sora', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+}
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* HEADER */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(13,13,18,0.88);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px;
+}
+.logo { font-family: 'DM Mono', monospace; font-size: 15px; color: var(--accent2); letter-spacing: 0.02em; }
+.logo span { color: var(--muted); }
+.header-right { display: flex; align-items: center; gap: 1.5rem; }
+.header-stat { text-align: right; }
+.header-stat .val { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; color: var(--accent2); }
+.header-stat .lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+.progress-ring-wrap { position: relative; width: 48px; height: 48px; }
+.progress-ring-wrap svg { transform: rotate(-90deg); }
+.progress-ring-wrap .ring-bg { fill: none; stroke: var(--border2); stroke-width: 3; }
+.progress-ring-wrap .ring-fill { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+.progress-ring-wrap .ring-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; color: var(--accent2); }
+
+/* NAV TABS */
+.nav { padding: 0 2rem; display: flex; gap: 4px; border-bottom: 1px solid var(--border); background: var(--surface); overflow-x: auto; }
+.nav-btn { padding: 12px 18px; font-size: 13px; font-family: 'Sora', sans-serif; color: var(--muted); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; }
+.nav-btn.active { color: var(--accent2); border-bottom-color: var(--accent); }
+.nav-btn:hover:not(.active) { color: var(--text); }
+
+/* MAIN */
+.main { max-width: 960px; margin: 0 auto; padding: 2rem; }
+
+/* STATS ROW */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 2rem; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent);
+}
+.stat-card .sc-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.stat-card .sc-val { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; color: var(--text); }
+.stat-card .sc-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* WEEK SELECTOR */
+.week-selector { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center; }
+.week-selector .lbl { font-size: 12px; color: var(--muted); margin-right: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.wbtn {
+  padding: 6px 14px; border-radius: 20px; font-size: 12px; font-family: 'Sora', sans-serif;
+  border: 1px solid var(--border2); background: transparent; color: var(--muted); cursor: pointer;
+  transition: all 0.15s;
+}
+.wbtn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wbtn:hover:not(.active) { border-color: var(--accent); color: var(--accent2); }
+
+/* PHASE BADGE */
+.phase-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+
+/* DAY SECTION */
+.day-section { margin-bottom: 1.5rem; }
+.day-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.day-header:hover { background: rgba(124,106,247,0.08); }
+.day-name { font-size: 13px; font-weight: 600; min-width: 100px; }
+.day-date { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.day-progress { flex: 1; display: flex; align-items: center; gap: 10px; }
+.day-bar-wrap { flex: 1; height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.day-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+.day-pct { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); min-width: 32px; text-align: right; }
+.day-toggle { font-size: 12px; color: var(--muted); transition: transform 0.2s; }
+.day-toggle.open { transform: rotate(90deg); }
+.day-done-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(62,207,160,0.12); color: var(--green); }
+
+.slots-wrap {
+  border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  overflow: hidden;
+}
+.slot-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s;
+  position: relative;
+}
+.slot-item:last-child { border-bottom: none; }
+.slot-item:hover { background: rgba(255,255,255,0.02); }
+.slot-item.done { opacity: 0.55; }
+.slot-item.done .slot-name { text-decoration: line-through; color: var(--muted); }
+.slot-checkbox {
+  width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.15s;
+}
+.slot-item.done .slot-checkbox {
+  background: var(--accent); border-color: var(--accent);
+}
+.slot-checkbox svg { display: none; }
+.slot-item.done .slot-checkbox svg { display: block; }
+.slot-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.slot-name { flex: 1; font-size: 13px; }
+.slot-duration { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+.slot-mat-tag { font-size: 10px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; font-weight: 500; }
+
+/* TOPICOS TAB */
+.topics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.topic-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.topic-section-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.topic-section-title { font-size: 14px; font-weight: 600; }
+.topic-section-count { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+.topic-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background 0.15s;
+}
+.topic-item:last-child { border-bottom: none; }
+.topic-item:hover { background: rgba(255,255,255,0.02); }
+.topic-item.done .topic-name { text-decoration: line-through; color: var(--muted); }
+.topic-check {
+  width: 17px; height: 17px; border-radius: 4px; border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.15s;
+}
+.topic-item.done .topic-check { background: var(--accent); border-color: var(--accent); }
+.topic-check svg { display: none; }
+.topic-item.done .topic-check svg { display: block; }
+.topic-name { flex: 1; font-size: 12px; }
+.pri-pip { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* OVERVIEW */
+.heatmap-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; }
+.heatmap-title { font-size: 14px; font-weight: 600; margin-bottom: 1rem; }
+.heatmap-grid { display: flex; gap: 4px; flex-wrap: wrap; }
+.hmap-day { width: 28px; height: 28px; border-radius: 5px; background: var(--surface2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 9px; font-family: 'DM Mono', monospace; color: var(--muted); cursor: default; transition: all 0.2s; }
+.hmap-day.has-activity { border-color: transparent; }
+.hmap-day[data-pct="0"] { background: var(--surface2); }
+.hmap-day[data-level="1"] { background: rgba(124,106,247,0.2); }
+.hmap-day[data-level="2"] { background: rgba(124,106,247,0.45); }
+.hmap-day[data-level="3"] { background: rgba(124,106,247,0.7); }
+.hmap-day[data-level="4"] { background: var(--accent); }
+.subject-bars { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; }
+.subject-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.subject-bar-row:last-child { margin-bottom: 0; }
+.sb-name { font-size: 12px; min-width: 110px; color: var(--muted); }
+.sb-wrap { flex: 1; height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+.sb-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+.sb-pct { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); min-width: 36px; text-align: right; }
+
+/* PANEL */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* TODAY BADGE */
+.today-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px;
+  background: rgba(124,106,247,0.15); color: var(--accent2);
+  font-size: 11px; font-weight: 500; margin-left: 8px;
+}
+
+/* RESET BTN */
+.reset-btn { padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--border2); background: transparent; color: var(--muted); font-family: 'Sora', sans-serif; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+.reset-btn:hover { border-color: #F56C6C; color: #F56C6C; }
+
+/* EMPTY STATE */
+.empty { text-align: center; padding: 4rem 2rem; color: var(--muted); font-size: 14px; }
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .main { padding: 1rem; }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .topics-grid { grid-template-columns: 1fr; }
+  .header { padding: 0 1rem; }
+  .nav { padding: 0 1rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">FATEC<span>.track</span></div>
+  <div class="header-right">
+    <div class="header-stat">
+      <div class="val" id="hdr-streak">0</div>
+      <div class="lbl">dias seguidos</div>
+    </div>
+    <div class="header-stat">
+      <div class="val" id="hdr-done">0%</div>
+      <div class="lbl">concluído</div>
+    </div>
+    <div class="progress-ring-wrap">
+      <svg width="48" height="48" viewBox="0 0 48 48">
+        <circle class="ring-bg" cx="24" cy="24" r="20"/>
+        <circle class="ring-fill" id="ring-fill" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="125.66"/>
+      </svg>
+      <div class="ring-text" id="ring-text">0%</div>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="setPanel('diario',this)">Diário</button>
+  <button class="nav-btn" onclick="setPanel('topicos',this)">Tópicos</button>
+  <button class="nav-btn" onclick="setPanel('overview',this)">Visão geral</button>
+</nav>
+
+<main class="main">
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-card" style="--accent:#7C6AF7">
+    <div class="sc-lbl">Atividades hoje</div>
+    <div class="sc-val" id="stat-hoje">0</div>
+    <div class="sc-sub" id="stat-hoje-sub">de 0 programadas</div>
+  </div>
+  <div class="stat-card" style="--accent:#3ECFA0">
+    <div class="sc-lbl">Total concluídas</div>
+    <div class="sc-val" id="stat-total">0</div>
+    <div class="sc-sub">atividades feitas</div>
+  </div>
+  <div class="stat-card" style="--accent:#F0A830">
+    <div class="sc-lbl">Tópicos dominados</div>
+    <div class="sc-val" id="stat-topicos">0</div>
+    <div class="sc-sub" id="stat-topicos-sub">de 42 no plano</div>
+  </div>
+  <div class="stat-card" style="--accent:#4AADEE">
+    <div class="sc-lbl">Prova em</div>
+    <div class="sc-val" id="stat-dias">—</div>
+    <div class="sc-sub">dias (28 jun 2026)</div>
+  </div>
+</div>
+
+<!-- DIÁRIO -->
+<div id="panel-diario" class="panel active">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="week-selector" style="margin:0">
+        <span class="lbl">Semana</span>
+        <button class="wbtn active" onclick="setWeek(1,this)">1</button>
+        <button class="wbtn" onclick="setWeek(2,this)">2</button>
+        <button class="wbtn" onclick="setWeek(3,this)">3</button>
+        <button class="wbtn" onclick="setWeek(4,this)">4</button>
+        <button class="wbtn" onclick="setWeek(5,this)">5</button>
+        <button class="wbtn" onclick="setWeek(6,this)">6</button>
+        <button class="wbtn" onclick="setWeek(7,this)">7</button>
+      </span>
+    </div>
+    <button class="reset-btn" onclick="confirmReset()">Resetar progresso</button>
+  </div>
+  <div id="days-container"></div>
+</div>
+
+<!-- TÓPICOS -->
+<div id="panel-topicos" class="panel">
+  <div style="margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between">
+    <div style="font-size:13px;color:var(--muted)">Marque conforme for dominando cada tópico. Salvo automaticamente.</div>
+  </div>
+  <div class="topics-grid" id="topics-container"></div>
+</div>
+
+<!-- OVERVIEW -->
+<div id="panel-overview" class="panel">
+  <div class="heatmap-wrap">
+    <div class="heatmap-title">Mapa de atividade — 7 semanas</div>
+    <div class="heatmap-grid" id="heatmap"></div>
+  </div>
+  <div class="subject-bars">
+    <div style="font-size:14px;font-weight:600;margin-bottom:1.25rem">Progresso por matéria</div>
+    <div id="subject-bars-container"></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+const SCHEDULE = {
+  1: {
+    phase:"Fase 1: Construção", phaseColor:"#7C6AF7",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Funções do 1º grau — definição, gráfico, raízes",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — proposições e conectivos",dur:"1h"},
+        {mat:"port",name:"Português — leitura rápida de 1 texto dissertativo",dur:"30min"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Funções do 2º grau — vértice, discriminante, gráfico",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — tabela verdade",dur:"1h"},
+        {mat:"fis",name:"Física — cinemática escalar",dur:"30min"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Funções exponencial e logarítmica",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — negação e equivalência",dur:"45min"},
+        {mat:"qui",name:"Química — estrutura atômica",dur:"45min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"mat",name:"Exercícios mistos de funções (provas 2022–2024)",dur:"1h30"},
+        {mat:"port",name:"Português — gêneros textuais e interpretação",dur:"1h"},
+        {mat:"bio",name:"Biologia — citologia",dur:"30min"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"mat",name:"Revisão e correção de erros da semana",dur:"1h"},
+        {mat:"red",name:"Redação — 1 texto completo (tema tecnologia)",dur:"1h"},
+        {mat:"ing",name:"Inglês — reading com vocabulário de contexto",dur:"1h"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"mat",name:"Estatística — média, mediana, moda, desvio",dur:"2h"},
+        {mat:"mat",name:"Proporcionalidade e razão — regra de três",dur:"1h"},
+        {mat:"hist",name:"História — Brasil República e séc. XX",dur:"1h"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"sim",name:"Simulado — prova FATEC 2022 (Mat + RL)",dur:"2h"},
+        {mat:"rev",name:"Revisão de erros do simulado + anotações",dur:"1h"},
+        {mat:"geo",name:"Geografia — geopolítica contemporânea",dur:"1h"},
+      ]},
+    ]
+  },
+  2: {
+    phase:"Fase 1: Construção", phaseColor:"#7C6AF7",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Geometria plana — triângulos, polígonos, área e perímetro",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — contrapositiva e recíproca",dur:"1h"},
+        {mat:"fis",name:"Física — dinâmica (leis de Newton)",dur:"30min"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Geometria plana — circunferência, setor circular",dur:"1h30"},
+        {mat:"qui",name:"Química — reações e balanceamento",dur:"1h"},
+        {mat:"port",name:"Português — variação linguística",dur:"30min"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Geometria plana — semelhança e Pitágoras",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — sequências e padrões numéricos",dur:"1h"},
+        {mat:"bio",name:"Biologia — genética (Mendel)",dur:"30min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"mat",name:"Probabilidade — espaço amostral, eventos simples",dur:"1h30"},
+        {mat:"hist",name:"História — movimentos sociais e política global",dur:"1h"},
+        {mat:"port",name:"Português — funções da linguagem",dur:"30min"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"mat",name:"Análise combinatória — fatorial, arranjo, combinação",dur:"1h"},
+        {mat:"red",name:"Redação — revisão + 1 novo texto",dur:"1h"},
+        {mat:"ing",name:"Inglês — inferência e vocabulário de contexto",dur:"1h"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"mat",name:"Geometria espacial — prismas, pirâmides, volume e área",dur:"2h"},
+        {mat:"fis",name:"Física — trabalho e energia, potência",dur:"1h"},
+        {mat:"geo",name:"Geografia — urbanização e demografia",dur:"1h"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"sim",name:"Simulado — prova FATEC 2023 (Mat + RL + Port)",dur:"2h"},
+        {mat:"rev",name:"Revisão de erros + mapa mental de erros",dur:"1h"},
+        {mat:"bio",name:"Biologia — ecologia e evolução",dur:"1h"},
+      ]},
+    ]
+  },
+  3: {
+    phase:"Fase 2: Aprofundamento", phaseColor:"#F0A830",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Geometria espacial — cilindros, cones, esferas e troncos",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — problemas de lógica situacional",dur:"1h"},
+        {mat:"qui",name:"Química — estequiometria",dur:"30min"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Geometria analítica — ponto: distância, ponto médio",dur:"1h30"},
+        {mat:"fis",name:"Física — termologia (temperatura, calor, dilatação)",dur:"1h"},
+        {mat:"port",name:"Português — coesão e coerência",dur:"30min"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Geometria analítica — reta: equação, coeficiente",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — exercícios de provas anteriores",dur:"1h"},
+        {mat:"hist",name:"História — Antiguidade e contemporânea",dur:"30min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"mat",name:"Trigonometria — seno, cosseno, tangente",dur:"1h30"},
+        {mat:"bio",name:"Biologia — revisão genética + exercícios",dur:"1h"},
+        {mat:"ing",name:"Inglês — gramática básica (tempos verbais)",dur:"30min"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"mat",name:"Trigonometria — funções trig., periodicidade, gráfico",dur:"1h"},
+        {mat:"red",name:"Redação — texto cronometrado + autocorreção",dur:"1h"},
+        {mat:"geo",name:"Geografia — cartografia e Brasil",dur:"1h"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"mat",name:"Matemática financeira — juros simples e composto",dur:"2h"},
+        {mat:"mat",name:"Progressões — PA e PG",dur:"1h"},
+        {mat:"fis",name:"Física — óptica (reflexão, refração, lentes)",dur:"1h"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"sim",name:"Simulado — prova FATEC 2024 COMPLETA",dur:"2h30"},
+        {mat:"rev",name:"Análise de erros + ranking das áreas mais frágeis",dur:"1h30"},
+      ]},
+    ]
+  },
+  4: {
+    phase:"Fase 2: Aprofundamento", phaseColor:"#F0A830",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Matemática — retomar os 2 tópicos com mais erros",dur:"2h"},
+        {mat:"rl",name:"Raciocínio lógico — revisão completa",dur:"1h"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Matrizes e determinantes",dur:"1h30"},
+        {mat:"mat",name:"Sistemas lineares (Cramer, substituição)",dur:"1h"},
+        {mat:"qui",name:"Química orgânica — funções e nomenclatura",dur:"30min"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Exercícios de geometria analítica (provas FATEC)",dur:"1h30"},
+        {mat:"fis",name:"Física — eletricidade básica",dur:"1h"},
+        {mat:"port",name:"Português — concordância e regência",dur:"30min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"mat",name:"Resolução de questões multidisciplinares (Mat aplicada)",dur:"1h30"},
+        {mat:"hist",name:"História + Geografia — revisão integrada",dur:"1h"},
+        {mat:"ing",name:"Inglês — leitura de texto técnico (TI/ciência)",dur:"30min"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"rl",name:"Raciocínio lógico — simulado parcial (5 questões)",dur:"1h"},
+        {mat:"red",name:"Redação — banco de argumentos e repertório",dur:"1h"},
+        {mat:"bio",name:"Biologia — exercícios de provas anteriores",dur:"1h"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"mat",name:"Maratona Mat — 20 questões FATEC (tempo real)",dur:"2h"},
+        {mat:"fis",name:"Física — ondas e movimento circular",dur:"1h"},
+        {mat:"qui",name:"Química — soluções e concentração",dur:"1h"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"sim",name:"Simulado COMPLETO — prova FATEC 2023/2 + redação",dur:"3h"},
+        {mat:"rev",name:"Correção e planejamento das semanas finais",dur:"1h"},
+      ]},
+    ]
+  },
+  5: {
+    phase:"Fase 3: Intensiva", phaseColor:"#F56C6C",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Maratona de funções — 15 questões FATEC (tempo real)",dur:"1h30"},
+        {mat:"rl",name:"Raciocínio lógico — maratona 10 questões",dur:"1h"},
+        {mat:"port",name:"Português — exercícios de interpretação",dur:"30min"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Maratona de geometria plana + espacial — 15 questões",dur:"1h30"},
+        {mat:"qui",name:"Química — exercícios de estequiometria",dur:"1h"},
+        {mat:"bio",name:"Biologia — citologia + genética",dur:"30min"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Maratona de estatística e probabilidade — 12 questões",dur:"1h30"},
+        {mat:"fis",name:"Física — maratona mecânica + termologia",dur:"1h"},
+        {mat:"ing",name:"Inglês — 5 textos rápidos",dur:"30min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"mat",name:"Maratona combinatória + matemática financeira",dur:"1h30"},
+        {mat:"hist",name:"História — questões de provas anteriores",dur:"1h"},
+        {mat:"geo",name:"Geografia — questões de provas anteriores",dur:"30min"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"rl",name:"Raciocínio lógico — simulado parcial com correção",dur:"1h"},
+        {mat:"red",name:"Redação — 2 textos cronometrados (40min cada)",dur:"1h30"},
+        {mat:"rev",name:"Revisão rápida de vocabulário inglês",dur:"30min"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"sim",name:"Simulado COMPLETO em condição real (sem pausas)",dur:"4h"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"rev",name:"Correção profunda + classificar erros por categoria",dur:"2h"},
+        {mat:"mat",name:"Resolver somente os tópicos com mais erros",dur:"2h"},
+      ]},
+    ]
+  },
+  6: {
+    phase:"Fase 3: Intensiva", phaseColor:"#F56C6C",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Revisão — funções + geometria (flashcards de fórmulas)",dur:"2h"},
+        {mat:"rl",name:"Raciocínio lógico — revisão tabelas e proposições",dur:"1h"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Revisão — estatística + combinatória + financeira",dur:"2h"},
+        {mat:"port",name:"Português — 3 textos de interpretação",dur:"1h"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Revisão — geometria analítica + trigonometria",dur:"1h30"},
+        {mat:"fis",name:"Física — revisão geral",dur:"45min"},
+        {mat:"qui",name:"Química — revisão geral",dur:"45min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"bio",name:"Biologia — revisão rápida (citologia, genética, ecologia)",dur:"1h"},
+        {mat:"hist",name:"História — revisão rápida",dur:"1h"},
+        {mat:"geo",name:"Geografia — revisão rápida",dur:"1h"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"ing",name:"Inglês — revisão de estratégias de leitura",dur:"1h"},
+        {mat:"red",name:"Redação — reler melhores redações + 1 novo texto",dur:"1h"},
+        {mat:"rl",name:"Raciocínio lógico — 10 questões cronometradas",dur:"1h"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"sim",name:"Simulado COMPLETO (última prova disponível FATEC)",dur:"4h"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"rev",name:"Correção do simulado — só anotar, não estudar novo",dur:"2h"},
+        {mat:"mat",name:"Releitura das fórmulas matemáticas essenciais",dur:"1h"},
+        {mat:"red",name:"Revisar repertório de redação e argumentos",dur:"1h"},
+      ]},
+    ]
+  },
+  7: {
+    phase:"Fase 4: Consolidação", phaseColor:"#3ECFA0",
+    days:[
+      {name:"Segunda",slots:[
+        {mat:"mat",name:"Matemática — 5 questões leves (sem stress)",dur:"1h"},
+        {mat:"rl",name:"Raciocínio lógico — 3 questões leves",dur:"30min"},
+        {mat:"rev",name:"Revisão leve de fórmulas e conceitos-chave",dur:"30min"},
+      ]},
+      {name:"Terça",slots:[
+        {mat:"mat",name:"Matemática — 5 questões leves",dur:"1h"},
+        {mat:"rev",name:"Releitura de anotações pessoais",dur:"30min"},
+      ]},
+      {name:"Quarta",slots:[
+        {mat:"mat",name:"Matemática — 5 questões leves",dur:"1h"},
+        {mat:"rev",name:"Revisar argumentos para redação",dur:"30min"},
+      ]},
+      {name:"Quinta",slots:[
+        {mat:"rev",name:"Releitura de anotações (não estudar conteúdo novo)",dur:"1h"},
+        {mat:"red",name:"Revisar estrutura da redação",dur:"30min"},
+      ]},
+      {name:"Sexta",slots:[
+        {mat:"rev",name:"Só revisar fórmulas de Matemática — nada mais",dur:"30min"},
+      ]},
+      {name:"Sábado",slots:[
+        {mat:"rev",name:"Descanso total — durma bem, cuide da alimentação",dur:"—"},
+      ]},
+      {name:"Domingo",slots:[
+        {mat:"sim",name:"PROVA FATEC — 28 de junho de 2026 — Boa sorte!",dur:"13h"},
+      ]},
+    ]
+  }
+};
+
+const TOPICS_MAT = [
+  {name:"Funções do 1º e 2º grau",pri:"alta"},
+  {name:"Funções exponencial e logarítmica",pri:"alta"},
+  {name:"Geometria plana — área e perímetro",pri:"alta"},
+  {name:"Geometria plana — semelhança e Pitágoras",pri:"alta"},
+  {name:"Geometria plana — circunferência",pri:"alta"},
+  {name:"Estatística — média, mediana, moda",pri:"alta"},
+  {name:"Estatística — desvio e gráficos",pri:"alta"},
+  {name:"Proporcionalidade e regra de três",pri:"alta"},
+  {name:"Probabilidade",pri:"alta"},
+  {name:"Análise combinatória",pri:"alta"},
+  {name:"Geometria espacial — prismas e pirâmides",pri:"média"},
+  {name:"Geometria espacial — cilindros, cones, esferas",pri:"média"},
+  {name:"Geometria analítica — ponto e reta",pri:"média"},
+  {name:"Matemática financeira — juros e porcentagem",pri:"média"},
+  {name:"Progressões PA e PG",pri:"média"},
+  {name:"Trigonometria — sen, cos, tg",pri:"média"},
+  {name:"Matrizes e determinantes",pri:"baixa"},
+  {name:"Sistemas lineares",pri:"baixa"},
+  {name:"RL — Proposições e tabela verdade",pri:"alta"},
+  {name:"RL — Negação e equivalência",pri:"alta"},
+  {name:"RL — Problemas situacionais",pri:"média"},
+  {name:"RL — Sequências e padrões",pri:"média"},
+];
+const TOPICS_OUTROS = [
+  {name:"Português — interpretação de textos",pri:"alta"},
+  {name:"Português — gêneros textuais",pri:"alta"},
+  {name:"Português — variação linguística",pri:"média"},
+  {name:"Redação — dissertação argumentativa",pri:"alta"},
+  {name:"Física — mecânica e cinemática",pri:"alta"},
+  {name:"Física — termologia",pri:"média"},
+  {name:"Física — óptica",pri:"média"},
+  {name:"Física — eletricidade",pri:"média"},
+  {name:"Química — estequiometria",pri:"alta"},
+  {name:"Química — química orgânica",pri:"alta"},
+  {name:"Química — estrutura atômica",pri:"média"},
+  {name:"Biologia — citologia",pri:"alta"},
+  {name:"Biologia — genética",pri:"alta"},
+  {name:"Biologia — ecologia",pri:"média"},
+  {name:"História — Brasil República e séc. XX",pri:"alta"},
+  {name:"História — movimentos sociais",pri:"média"},
+  {name:"Geografia — geopolítica contemporânea",pri:"alta"},
+  {name:"Geografia — urbanização e Brasil",pri:"média"},
+  {name:"Inglês — reading comprehension",pri:"alta"},
+  {name:"Inglês — vocabulário de contexto",pri:"alta"},
+];
+
+const MAT_COLORS = {
+  mat:"#7C6AF7",rl:"#A599FF",port:"#3ECFA0",fis:"#4AADEE",
+  qui:"#F06DAB",bio:"#F56C6C",hist:"#F0A830",geo:"#7BC950",
+  ing:"#9BA8B5",red:"#F07B54",sim:"#C4C2D8",rev:"#4AADEE"
+};
+const MAT_NAMES = {
+  mat:"Matemática",rl:"Raciocínio Lógico",port:"Português",fis:"Física",
+  qui:"Química",bio:"Biologia",hist:"História",geo:"Geografia",
+  ing:"Inglês",red:"Redação",sim:"Simulado",rev:"Revisão"
+};
+
+let state = {};
+let currentWeek = 1;
+
+function loadState() {
+  try { state = JSON.parse(localStorage.getItem('fatec_track') || '{}'); } catch(e) { state = {}; }
+  if(!state.slots) state.slots = {};
+  if(!state.topics) state.topics = {};
+  if(!state.week) state.week = 1;
+  currentWeek = state.week;
+}
+function saveState() {
+  localStorage.setItem('fatec_track', JSON.stringify(state));
+}
+
+function slotKey(week, dayIdx, slotIdx) { return `w${week}_d${dayIdx}_s${slotIdx}`; }
+function topicKey(prefix, idx) { return `${prefix}_${idx}`; }
+
+function setWeek(w, btn) {
+  currentWeek = w;
+  state.week = w;
+  saveState();
+  document.querySelectorAll('.wbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDays();
+  updateStats();
+}
+
+function renderDays() {
+  const week = SCHEDULE[currentWeek];
+  const container = document.getElementById('days-container');
+  container.innerHTML = '';
+  const today = new Date();
+
+  week.days.forEach((day, di) => {
+    const total = day.slots.length;
+    const done = day.slots.filter((_,si)=>state.slots[slotKey(currentWeek,di,si)]).length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const allDone = done === total && total > 0;
+
+    const sec = document.createElement('div');
+    sec.className = 'day-section';
+
+    const isOpen = !state['collapsed_'+currentWeek+'_'+di];
+
+    sec.innerHTML = `
+      <div class="day-header" onclick="toggleDay(${di},this)">
+        <div class="day-name">${day.name}</div>
+        <div class="day-progress">
+          <div class="day-bar-wrap"><div class="day-bar" style="width:${pct}%"></div></div>
+          <div class="day-pct">${pct}%</div>
+          ${allDone ? '<span class="day-done-badge">✓ Feito</span>' : ''}
+        </div>
+        <span class="day-toggle${isOpen?' open':''}">▶</span>
+      </div>
+      <div class="slots-wrap" style="display:${isOpen?'block':'none'}">
+        ${day.slots.map((slot,si)=>{
+          const key = slotKey(currentWeek,di,si);
+          const isDone = !!state.slots[key];
+          const color = MAT_COLORS[slot.mat]||'#9BA8B5';
+          return `<div class="slot-item${isDone?' done':''}" onclick="toggleSlot(${di},${si},this)">
+            <div class="slot-checkbox">
+              <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="slot-dot" style="background:${color}"></div>
+            <div class="slot-name">${slot.name}</div>
+            <span class="slot-mat-tag" style="background:${color}22;color:${color}">${MAT_NAMES[slot.mat]||slot.mat}</span>
+            <div class="slot-duration">${slot.dur}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+    container.appendChild(sec);
+  });
+}
+
+function toggleDay(di, headerEl) {
+  const key = 'collapsed_'+currentWeek+'_'+di;
+  const wrap = headerEl.nextElementSibling;
+  const tog = headerEl.querySelector('.day-toggle');
+  if(wrap.style.display==='none') {
+    wrap.style.display='block'; tog.classList.add('open');
+    delete state[key];
+  } else {
+    wrap.style.display='none'; tog.classList.remove('open');
+    state[key] = true;
+  }
+  saveState();
+}
+
+function toggleSlot(di, si, el) {
+  const key = slotKey(currentWeek,di,si);
+  state.slots[key] = !state.slots[key];
+  saveState();
+  el.classList.toggle('done', state.slots[key]);
+  updateDayProgress(di);
+  updateStats();
+}
+
+function updateDayProgress(di) {
+  const week = SCHEDULE[currentWeek];
+  const day = week.days[di];
+  const total = day.slots.length;
+  const done = day.slots.filter((_,si)=>state.slots[slotKey(currentWeek,di,si)]).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  const allDone = done===total && total>0;
+  const headers = document.querySelectorAll('.day-header');
+  if(!headers[di]) return;
+  const bar = headers[di].querySelector('.day-bar');
+  const pctEl = headers[di].querySelector('.day-pct');
+  const badge = headers[di].querySelector('.day-done-badge');
+  if(bar) bar.style.width=pct+'%';
+  if(pctEl) pctEl.textContent=pct+'%';
+  if(allDone && !badge) {
+    const span = document.createElement('span');
+    span.className='day-done-badge'; span.textContent='✓ Feito';
+    headers[di].querySelector('.day-progress').appendChild(span);
+  } else if(!allDone && badge) badge.remove();
+}
+
+function updateStats() {
+  let totalSlots=0, doneSlots=0;
+  Object.keys(SCHEDULE).forEach(w=>{
+    SCHEDULE[w].days.forEach((day,di)=>{
+      day.slots.forEach((_,si)=>{
+        totalSlots++;
+        if(state.slots[slotKey(parseInt(w),di,si)]) doneSlots++;
+      });
+    });
+  });
+  const pct = totalSlots ? Math.round(doneSlots/totalSlots*100) : 0;
+  document.getElementById('hdr-done').textContent = pct+'%';
+  document.getElementById('stat-total').textContent = doneSlots;
+
+  const ringCirc = 125.66;
+  const offset = ringCirc - (ringCirc * pct/100);
+  document.getElementById('ring-fill').style.strokeDashoffset = offset;
+  document.getElementById('ring-text').textContent = pct+'%';
+
+  const today = new Date();
+  const todaySlots = SCHEDULE[currentWeek].days.map((day,di)=>({
+    total: day.slots.length,
+    done: day.slots.filter((_,si)=>state.slots[slotKey(currentWeek,di,si)]).length
+  }));
+  const dayOfWeek = (today.getDay()+6)%7;
+  const todayData = todaySlots[Math.min(dayOfWeek, todaySlots.length-1)];
+  document.getElementById('stat-hoje').textContent = todayData.done;
+  document.getElementById('stat-hoje-sub').textContent = `de ${todayData.total} programadas`;
+
+  const topicCount = Object.values(state.topics).filter(Boolean).length;
+  document.getElementById('stat-topicos').textContent = topicCount;
+
+  const prova = new Date('2026-06-28');
+  const diff = Math.ceil((prova-today)/(1000*60*60*24));
+  document.getElementById('stat-dias').textContent = Math.max(0,diff);
+
+  let streak = 0;
+  // simple streak: count weeks with any activity
+  document.getElementById('hdr-streak').textContent = doneSlots > 0 ? Math.ceil(doneSlots/5) : 0;
+}
+
+function renderTopics() {
+  const container = document.getElementById('topics-container');
+  container.innerHTML = '';
+
+  function makeSection(title, topics, prefix) {
+    const done = topics.filter((_,i)=>state.topics[topicKey(prefix,i)]).length;
+    const sec = document.createElement('div');
+    sec.className = 'topic-section';
+    const priColors = {alta:'#F56C6C',média:'#F0A830',baixa:'#7BC950'};
+    sec.innerHTML = `
+      <div class="topic-section-header">
+        <div class="topic-section-title">${title}</div>
+        <div class="topic-section-count">${done}/${topics.length}</div>
+      </div>
+      ${topics.map((t,i)=>{
+        const key = topicKey(prefix,i);
+        const isDone = !!state.topics[key];
+        return `<div class="topic-item${isDone?' done':''}" onclick="toggleTopic('${prefix}',${i},this)">
+          <div class="topic-check">
+            <svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span class="topic-name">${t.name}</span>
+          <span class="pri-pip" style="background:${priColors[t.pri]||'#9BA8B5'}" title="Prioridade ${t.pri}"></span>
+        </div>`;
+      }).join('')}
+    `;
+    return sec;
+  }
+
+  container.appendChild(makeSection('Matemática e Raciocínio Lógico', TOPICS_MAT, 'mat'));
+  container.appendChild(makeSection('Demais matérias', TOPICS_OUTROS, 'out'));
+}
+
+function toggleTopic(prefix, idx, el) {
+  const key = topicKey(prefix,idx);
+  state.topics[key] = !state.topics[key];
+  saveState();
+  el.classList.toggle('done', state.topics[key]);
+  const header = el.closest('.topic-section').querySelector('.topic-section-count');
+  const topics = prefix==='mat' ? TOPICS_MAT : TOPICS_OUTROS;
+  const done = topics.filter((_,i)=>state.topics[topicKey(prefix,i)]).length;
+  header.textContent = `${done}/${topics.length}`;
+  updateStats();
+}
+
+function renderHeatmap() {
+  const container = document.getElementById('heatmap');
+  container.innerHTML = '';
+  const days = ['S','T','Q','Q','S','S','D'];
+  Object.keys(SCHEDULE).forEach(w=>{
+    SCHEDULE[w].days.forEach((day,di)=>{
+      const total = day.slots.length;
+      const done = day.slots.filter((_,si)=>state.slots[slotKey(parseInt(w),di,si)]).length;
+      const pct = total ? done/total : 0;
+      const level = pct===0?0:pct<0.34?1:pct<0.67?2:pct<1?3:4;
+      const div = document.createElement('div');
+      div.className = 'hmap-day has-activity';
+      div.setAttribute('data-level', level);
+      div.textContent = days[di];
+      div.title = `Semana ${w} — ${day.name}: ${done}/${total} atividades`;
+      container.appendChild(div);
+    });
+  });
+}
+
+function renderSubjectBars() {
+  const container = document.getElementById('subject-bars-container');
+  const subjects = ['mat','rl','port','fis','qui','bio','hist','geo','ing','red'];
+  const counts = {};
+  const totals = {};
+  subjects.forEach(s=>{ counts[s]=0; totals[s]=0; });
+
+  Object.keys(SCHEDULE).forEach(w=>{
+    SCHEDULE[w].days.forEach((day,di)=>{
+      day.slots.forEach((slot,si)=>{
+        const s = slot.mat;
+        if(subjects.includes(s)) {
+          totals[s]++;
+          if(state.slots[slotKey(parseInt(w),di,si)]) counts[s]++;
+        }
+      });
+    });
+  });
+
+  container.innerHTML = subjects.map(s=>{
+    const pct = totals[s] ? Math.round(counts[s]/totals[s]*100) : 0;
+    const color = MAT_COLORS[s]||'#9BA8B5';
+    return `<div class="subject-bar-row">
+      <div class="sb-name">${MAT_NAMES[s]}</div>
+      <div class="sb-wrap"><div class="sb-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="sb-pct">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function setPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='topicos') renderTopics();
+  if(id==='overview') { renderHeatmap(); renderSubjectBars(); }
+}
+
+function confirmReset() {
+  if(confirm('Tem certeza? Isso apagará todo o progresso salvo.')) {
+    state = {slots:{},topics:{},week:1};
+    saveState();
+    currentWeek=1;
+    document.querySelectorAll('.wbtn').forEach((b,i)=>b.classList.toggle('active',i===0));
+    renderDays();
+    updateStats();
+  }
+}
+
+loadState();
+renderDays();
+updateStats();
+document.querySelectorAll('.wbtn').forEach((b,i)=>{
+  b.classList.toggle('active', i+1===currentWeek);
+  b.onclick = function(){ setWeek(i+1,this); };
+});
+</script>
+</body>
+</html>
